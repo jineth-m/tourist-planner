@@ -3,16 +3,73 @@
 <head>
 <title>Tourist Planner</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+body {
+    background: linear-gradient(135deg, #f5f7fa, #e4ecf7);
+    height: 100vh;
+    margin: 0;
+}
+
+/* Center container */
+.center-container {
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* Card design */
+.card-box {
+    text-align: center;
+    padding: 40px;
+    border-radius: 15px;
+    background: white;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    width: 400px;
+}
+
+/* Title styling */
+.title {
+    font-size: 42px;
+    font-weight: bold;
+    color: #2c3e50;
+}
+
+/* Subtitle */
+.subtitle {
+    color: #6c757d;
+    margin-bottom: 25px;
+}
+
+/* Button spacing */
+.btn-group {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+}
+</style>
 </head>
 
-<body class="bg-dark text-white">
+<body>
 
-<div class="container text-center mt-5">
-  <h1 class="display-4">Tourist Planner</h1>
-  <p class="lead">Plan your perfect trip easily</p>
+<div class="center-container">
 
-  <a href="login.html" class="btn btn-primary m-2">Login</a>
-  <a href="signup.html" class="btn btn-success m-2">Signup</a>
+    <div class="card-box">
+
+        <!-- OPTIONAL ICON -->
+        <img src="https://cdn-icons-png.flaticon.com/512/854/854878.png" width="70" class="mb-3">
+
+        <h1 class="title">Tourist Planner</h1>
+        <p class="subtitle">Plan your perfect trip easily</p>
+
+        <div class="btn-group">
+            <a href="login.html" class="btn btn-primary px-4">Login</a>
+            <a href="signup.html" class="btn btn-success px-4">Signup</a>
+        </div>
+
+    </div>
+
 </div>
 
 </body>
