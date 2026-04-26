@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Dashboard</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+<!-- ✅ NAVBAR -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="#">Tourist Planner</a>
+
+    <div class="d-flex">
+      <button class="btn btn-outline-light" onclick="logout()">Logout</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ✅ MAIN CONTENT -->
+<div class="container mt-4">
+
+  <h2 class="mb-4">Dashboard</h2>
+
+  <div class="row">
+
+    <!-- Locations -->
+    <div class="col-md-4">
+      <div class="card shadow mb-3">
+        <div class="card-body text-center">
+          <h5>Locations</h5>
+          <p>Browse tourist places</p>
+          <a href="locations.html" class="btn btn-primary">View</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Plan Trip -->
+    <div class="col-md-4">
+      <div class="card shadow mb-3">
+        <div class="card-body text-center">
+          <h5>Plan Trip</h5>
+          <p>Create a new trip plan</p>
+          <a href="planner.html" class="btn btn-success">Plan</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- My Plans -->
+    <div class="col-md-4">
+      <div class="card shadow mb-3">
+        <div class="card-body text-center">
+          <h5>My Plans</h5>
+          <p>View your saved plans</p>
+          <a href="myplans.html" class="btn btn-warning">View</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ADMIN SECTION -->
+  <div id="adminSection" class="row mt-4"></div>
+
+</div>
+
+<script>
+// ✅ AUTH CHECK
+const user = JSON.parse(localStorage.getItem("user"));
+if (!user) {
+    window.location = "login.html";
+}
+
+// ✅ ADMIN FEATURES
+if (user.role === "admin") {
+    document.getElementById("adminSection").innerHTML = `
+
+    <div class="col-md-6">
+      <div class="card shadow mb-3">
+        <div class="card-body text-center">
+          <h5>Manage Locations</h5>
+          <p>Add or edit tourist locations</p>
+          <a href="admin.html" class="btn btn-danger">Manage</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="card shadow mb-3">
+        <div class="card-body text-center">
+          <h5>Users</h5>
+          <p>View system users and their plans</p>
+          <a href="users.html" class="btn btn-dark">View Users</a>
+        </div>
+      </div>
+    </div>
+    `;
+}
+
+// ✅ LOGOUT
+function logout(){
+    localStorage.removeItem("user");
+    window.location = "login.html";
+}
+</script>
+
+</body>
+</html>

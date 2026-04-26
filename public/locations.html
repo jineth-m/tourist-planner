@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Locations</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-dark">
+  <div class="container-fluid">
+    <span class="navbar-brand">Locations</span>
+    <a href="dashboard.html" class="btn btn-outline-light">Back</a>
+  </div>
+</nav>
+
+<div class="container mt-4">
+
+<div class="row" id="list"></div>
+
+</div>
+
+<script>
+const user = JSON.parse(localStorage.getItem("user"));
+
+fetch("/locations")
+.then(res => res.json())
+.then(data => {
+
+    const list = document.getElementById("list");
+
+    data.forEach(l => {
+
+        list.innerHTML += `
+        <div class="col-md-4">
+            <div class="card shadow mb-3">
+
+                <img src="${l.image}" class="card-img-top">
+
+                <div class="card-body">
+
+                    <h5>${l.name}</h5>
+
+                    <a href="locationDetails.html?id=${l.id}" 
+                       class="btn btn-primary btn-sm">
+                       View
+                    </a>
+
+                </div>
+
+            </div>
+        </div>
+        `;
+    });
+
+});
+
+// DELETE
+function del(id){
+    if(confirm("Delete this location?")){
+        fetch("/locations/" + id, {
+            method: "DELETE"
+        })
+        .then(() => location.reload());
+    }
+}
+
+// EDIT (prompt version)
+function edit(id, name, desc, img, map){
+
+    const newName = prompt("Edit name:", name);
+    const newDesc = prompt("Edit description:", desc);
+    const newImg = prompt("Edit image URL:", img);
+    const newMap = prompt("Edit map URL:", map);
+
+    if(!newName || !newDesc || !newImg || !newMap){
+        alert("All fields required");
+        return;
+    }
+
+    fetch("/locations/" + id, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            name: newName,
+            description: newDesc,
+            image: newImg,
+            map_link: newMap
+        })
+    })
+    .then(() => location.reload());
+}
+</script>
+
+</body>
+</html>

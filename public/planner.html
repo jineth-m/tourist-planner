@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Planner</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+<div class="container mt-4">
+
+<h2>Trip Planner</h2>
+
+<div class="row">
+
+<!-- LOCATIONS -->
+<div class="col-md-5">
+<h5>Select Locations</h5>
+<div id="list"></div>
+</div>
+
+<!-- PLAN -->
+<div class="col-md-7">
+<h5>Your Plan</h5>
+<div id="plan"></div>
+
+<button class="btn btn-warning mt-2" onclick="optimize()">Optimize Route</button>
+<button class="btn btn-success mt-2" onclick="savePlan()">Save Plan</button>
+
+<h5 class="mt-3">Summary</h5>
+<p id="total"></p>
+
+<h5 class="mt-4">My Saved Plans</h5>
+<div id="savedPlans"></div>
+
+</div>
+
+</div>
+</div>
+
+<script>
+
+let selected = [];
+
+// LOAD LOCATIONS
+fetch("/locations")
+.then(r=>r.json())
+.then(data=>{
+    const list = document.getElementById("list");
+
+    data.forEach(l=>{
+        const card = document.createElement("div");
+        card.className = "card p-2 mb-2";
+        card.innerText = l.name;
+
+        card.onclick = () => add(l);
+
+        list.appendChild(card);
+    });
+});
+
+// FORMAT TIME
+function formatTime(minutes){
+    const hrs = Math.floor(minutes / 60);
+    const mins = Math.round(minutes % 60);
+
+    if (hrs === 0) return `${mins} min`;
+    return `${hrs} hr ${mins} min`;
+}
+
+// ADD LOCATION
+function add(loc){
+    selected.push(loc);
+    render();
+}
+
+// RENDER PLAN
+function render(){
+
+    const planDiv = document.getElementById("plan");
+    const totalDiv = document.getElementById("total");
+
+    let html = "";
+    let totalDist = 0;
+    let totalTime = 0;
+
+    for(let i=0;i<selected.length;i++){
+
+        let loc = selected[i];
+        let stay = parseInt(loc.duration) || 0;
+
+        html += `
+        <div class="card p-2 mb-2">
+            <b>${loc.name}</b><br>
+            Stay: ${stay} min<br>
+
+            <div class="mt-2">
+                <button onclick="moveUp(${i})" class="btn btn-sm btn-outline-primary">⬆</button>
+                <button onclick="moveDown(${i})" class="btn btn-sm btn-outline-primary">⬇</button>
+                <button onclick="removeLoc(${i})" class="btn btn-sm btn-outline-danger">Remove</button>
+            </div>
+        </div>
+        `;
+
+        totalTime += stay;
+
+        if(i>0){
+            let prev = selected[i-1];
+
+            let d = calcDist(prev, loc);
+            totalDist += d;
+
+            let travelTime = d/40*60; // avg speed
+            totalTime += travelTime;
+
+            html += `<p>Travel: ${d.toFixed(2)} km</p>`;
+        }
+    }
+
+    planDiv.innerHTML = html;
+
+    totalDiv.innerHTML = `
+    <b>Total Distance:</b> ${totalDist.toFixed(2)} km <br>
+    <b>Total Time:</b> ${formatTime(totalTime)}
+    `;
+}
+
+// DISTANCE
+function calcDist(a,b){
+
+    if(!a.lat || !a.lng || !b.lat || !b.lng) return 0;
+
+    let R=6371;
+    let dLat=(b.lat-a.lat)*Math.PI/180;
+    let dLon=(b.lng-a.lng)*Math.PI/180;
+
+    let x =
+        Math.sin(dLat/2)**2 +
+        Math.cos(a.lat*Math.PI/180) *
+        Math.cos(b.lat*Math.PI/180) *
+        Math.sin(dLon/2)**2;
+
+    return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+}
+
+// MOVE
+function moveUp(i){
+    if(i===0) return;
+    [selected[i], selected[i-1]] = [selected[i-1], selected[i]];
+    render();
+}
+
+function moveDown(i){
+    if(i===selected.length-1) return;
+    [selected[i], selected[i+1]] = [selected[i+1], selected[i]];
+    render();
+}
+
+// REMOVE
+function removeLoc(i){
+    selected.splice(i,1);
+    render();
+}
+
+// OPTIMIZE
+function optimize(){
+    fetch("/optimize",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({locations:selected})
+    })
+    .then(r=>r.json())
+    .then(data=>{
+        selected = data;
+        render();
+    });
+}
+
+// SAVE PLAN
+function savePlan(){
+
+    const user = JSON.parse(localStorage.getItem("user"));
+
+    if(!user){
+        alert("Please login first");
+        return;
+    }
+
+    fetch("/savePlan",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({
+            user_id: user.id,
+            plan: selected
+        })
+    })
+    .then(()=> {
+        alert("Plan Saved!");
+        loadPlans();
+    });
+}
+
+// LOAD PLANS
+function loadPlans(){
+
+    const user = JSON.parse(localStorage.getItem("user"));
+    if(!user) return;
+
+    fetch("/plans/" + user.id)
+    .then(r=>r.json())
+    .then(data=>{
+        const savedPlans = document.getElementById("savedPlans");
+        savedPlans.innerHTML = "";
+
+        data.forEach(p=>{
+            savedPlans.innerHTML += `
+            <div class="card p-2 mb-2">
+                <button onclick='loadThisPlan(${JSON.stringify(p.data)})'>
+                    Load Plan ${p.id}
+                </button>
+            </div>`;
+        });
+    });
+}
+
+// LOAD SELECTED PLAN
+function loadThisPlan(planData){
+    selected = JSON.parse(planData);
+    render();
+}
+
+// INIT
+loadPlans();
+
+
+const savedPlan = localStorage.getItem("loadedPlan");
+
+if(savedPlan){
+    selected = JSON.parse(savedPlan);
+    localStorage.removeItem("loadedPlan");
+    render();
+}
+</script>
+
+</body>
+</html>

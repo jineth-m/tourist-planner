@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Admin Panel</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-dark">
+  <div class="container-fluid">
+    <span class="navbar-brand">Admin Panel</span>
+    <a href="dashboard.html" class="btn btn-outline-light">Back</a>
+  </div>
+</nav>
+
+<div class="container mt-4">
+
+<div class="card shadow p-4 mb-4">
+
+<h3 id="formTitle">Add New Location</h3>
+
+<p>Location Name</p>
+<input id="name" class="form-control mb-2">
+
+<p>Description</p>
+<textarea id="desc" class="form-control mb-2"></textarea>
+
+<p>Image URL</p>
+<input id="img" class="form-control mb-2">
+
+<p>Map URL</p>
+<input id="map" class="form-control mb-2">
+
+<p>Latitude</p>
+<input id="lat" class="form-control mb-2">
+
+<p>Longitude</p>
+<input id="lng" class="form-control mb-2">
+
+<p>Time to Spend (minutes)</p>
+<input id="duration" class="form-control mb-3">
+
+<button id="submitBtn" class="btn btn-success w-100" onclick="add()">Add Location</button>
+
+</div>
+
+<h4>All Locations</h4>
+<div id="list"></div>
+
+</div>
+
+<script>
+const user = JSON.parse(localStorage.getItem("user"));
+if (!user || user.role !== "admin") {
+    location = "dashboard.html";
+}
+
+let editId = null;
+
+// LOAD LOCATIONS
+function load(){
+    fetch("/locations")
+    .then(res => res.json())
+    .then(data => {
+
+        const listDiv = document.getElementById("list");
+        listDiv.innerHTML = "";
+
+        data.forEach(l => {
+            listDiv.innerHTML += `
+            <div class="card p-2 mb-2 d-flex justify-content-between">
+                <div><b>${l.name}</b></div>
+
+                <div>
+                    <button class="btn btn-warning btn-sm edit-btn"
+                        data-id="${l.id}"
+                        data-name="${encodeURIComponent(l.name)}"
+                        data-desc="${encodeURIComponent(l.description)}"
+                        data-img="${encodeURIComponent(l.image)}"
+                        data-map="${encodeURIComponent(l.map_link)}"
+                        data-lat="${l.lat || ''}"
+                        data-lng="${l.lng || ''}"
+                        data-duration="${l.duration || ''}">
+                        Edit
+                    </button>
+
+                    <button class="btn btn-danger btn-sm"
+                        onclick="del(${l.id})">
+                        Delete
+                    </button>
+                </div>
+            </div>`;
+        });
+
+        document.querySelectorAll(".edit-btn").forEach(btn => {
+            btn.addEventListener("click", function(){
+                edit(
+                    this.dataset.id,
+                    decodeURIComponent(this.dataset.name),
+                    decodeURIComponent(this.dataset.desc),
+                    decodeURIComponent(this.dataset.img),
+                    decodeURIComponent(this.dataset.map),
+                    this.dataset.lat,
+                    this.dataset.lng,
+                    this.dataset.duration
+                );
+            });
+        });
+    });
+}
+
+// ADD OR UPDATE
+function add(){
+
+    const nameVal = document.getElementById("name").value.trim();
+    const descVal = document.getElementById("desc").value.trim();
+    const imgVal = document.getElementById("img").value.trim();
+    const rawMap = document.getElementById("map").value;
+    const mapVal = extractMapURL(rawMap);
+    const latVal = document.getElementById("lat").value.trim();
+    const lngVal = document.getElementById("lng").value.trim();
+    const durationVal = document.getElementById("duration").value.trim();
+
+    console.log(nameVal, descVal, imgVal, mapVal, latVal, lngVal, durationVal);
+
+    if (!nameVal || !descVal || !imgVal || !mapVal || !latVal || !lngVal || !durationVal) {
+        alert("Please fill all fields!");
+        return;
+    }
+
+    const payload = {
+        name: nameVal,
+        description: descVal,
+        image: imgVal,
+        map_link: mapVal,
+        lat: parseFloat(latVal),
+        lng: parseFloat(lngVal),
+        duration: parseInt(durationVal)
+    };
+
+    if (editId !== null) {
+        fetch("/locations/" + editId, {
+            method: "PUT",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(payload)
+        })
+        .then(() => {
+            resetForm();
+            load();
+        });
+
+    } else {
+        fetch("/locations", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(payload)
+        })
+        .then(() => {
+            resetForm();
+            load();
+        });
+    }
+}
+
+// EDIT
+function edit(id, nameVal, descVal, imgVal, mapVal, latVal, lngVal, durationVal){
+
+    document.getElementById("name").value = nameVal;
+    document.getElementById("desc").value = descVal;
+    document.getElementById("img").value = imgVal;
+    document.getElementById("map").value = extractMapURL(mapVal);
+    document.getElementById("lat").value = latVal;
+    document.getElementById("lng").value = lngVal;
+    document.getElementById("duration").value = durationVal;
+
+    editId = id;
+
+    document.getElementById("formTitle").innerText = "Edit Location";
+    document.getElementById("submitBtn").innerText = "Update Location";
+}
+
+// DELETE
+function del(id){
+    if(confirm("Delete this location?")){
+        fetch("/locations/" + id, { method: "DELETE" })
+        .then(() => load());
+    }
+}
+
+// RESET
+function resetForm(){
+    document.getElementById("name").value = "";
+    document.getElementById("desc").value = "";
+    document.getElementById("img").value = "";
+    document.getElementById("map").value = "";
+    document.getElementById("lat").value = "";
+    document.getElementById("lng").value = "";
+    document.getElementById("duration").value = "";
+
+    editId = null;
+
+    document.getElementById("formTitle").innerText = "Add New Location";
+    document.getElementById("submitBtn").innerText = "Add Location";
+}
+
+function extractMapURL(input){
+
+    // Case 1: Full iframe pasted
+    if(input.includes("<iframe")){
+        const match = input.match(/src="([^"]+)"/);
+        return match ? match[1] : "";
+    }
+
+    // Case 2: Already a clean URL
+    return input.trim();
+}
+
+load();
+
+document.getElementById("map").addEventListener("change", function(){
+    this.value = extractMapURL(this.value);
+});
+</script>
+
+</body>
+</html>
